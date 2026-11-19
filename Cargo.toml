@@ -1,0 +1,12 @@
+[package]
+name = "zwrap"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "DEFLATE in Rust. Raw blocks, zlib and gzip wrappers. No C."
+readme = "README.md"
+publish = false
+
+[[bin]]
+name = "zwrap"
+path = "src/bin/zwrap.rs"

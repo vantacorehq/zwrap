@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320">
+  <rect width="1200" height="320" fill="#07090d"/>
+  <defs>
+    <pattern id="g" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#18202b" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="320" fill="url(#g)"/>
+  <rect width="8" height="320" fill="#e07a4a"/>
+  <text x="64" y="148" fill="#e8edf2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="72">zwrap</text>
+  <text x="64" y="198" fill="#8b97a8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="22">DEFLATE · zlib wrapper · gzip wrapper</text>
+  <g fill="none" stroke="#e07a4a" stroke-width="2">
+    <rect x="860" y="78" width="250" height="36" rx="2"/>
+    <rect x="900" y="132" width="210" height="36" rx="2"/>
+    <rect x="940" y="186" width="170" height="36" rx="2"/>
+  </g>
+  <text x="878" y="102" fill="#c9d2de" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="16">78 9C C3 48 …</text>
+  <text x="918" y="156" fill="#c9d2de" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="16">1F 8B 08 00</text>
+  <text x="958" y="210" fill="#c9d2de" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="16">BFINAL</text>
+</svg>

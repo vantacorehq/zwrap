@@ -1,0 +1,23 @@
+name: Bug
+description: A stream this crate accepts, rejects, or corrupts
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+    validations:
+      required: true
+  - type: textarea
+    id: bytes
+    attributes:
+      label: Input bytes
+      description: Hex is enough. Do not attach a live payload you cannot share.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Commit or release
+    validations:
+      required: true

@@ -1,0 +1,97 @@
+use zwrap::Error;
+
+fn check(ok: bool) {
+    if !ok {
+        panic!("check failed");
+    }
+    CHECKS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+}
+
+static CHECKS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+fn round(data: &[u8]) {
+    let raw = zwrap::deflate(data);
+    check(zwrap::inflate(&raw).unwrap() == data);
+    let z = zwrap::zlib_compress(data);
+    check(z.len() >= 2 && z[0] == 0x78);
+    check((u16::from(z[0]) * 256 + u16::from(z[1])) % 31 == 0);
+    check(zwrap::zlib_decompress(&z).unwrap() == data);
+    let g = zwrap::gzip_compress(data);
+    check(&g[..3] == b"\x1f\x8b\x08");
+    check(zwrap::gzip_decompress(&g).unwrap() == data);
+}
+
+#[test]
+fn self_roundtrip() {
+    round(b"");
+    round(b"a");
+    round(b"hello hello hello hello");
+    round(&vec![0u8; 1000]);
+    round(&vec![b'a'; 200]);
+    round(
+        b"The quick brown fox jumps over the lazy dog.\n"
+            .repeat(200)
+            .as_slice(),
+    );
+    let bin: Vec<u8> = (0..4000).map(|i| ((i * 37 + 11) & 255) as u8).collect();
+    round(&bin);
+    round(b"xyz\x00\x00\x00xyzxyzxyz");
+    let big = b"abc".repeat(30_000);
+    let z = zwrap::zlib_compress(&big);
+    check(z.len() * 4 < big.len());
+    check(zwrap::zlib_decompress(&z).unwrap() == big);
+    // Cross the 64KiB chunk boundary.
+    let wide = b"0123456789".repeat(8_000);
+    check(wide.len() > 64 * 1024);
+    round(&wide);
+}
+
+#[test]
+fn rejects() {
+    let z = zwrap::zlib_compress(b"hello hello");
+    let mut bad = z.clone();
+    let n = bad.len();
+    bad[n - 1] ^= 0xff;
+    check(zwrap::zlib_decompress(&bad).unwrap_err() == Error::Checksum);
+    check(zwrap::zlib_decompress(&[]).unwrap_err() == Error::Truncated);
+    check(zwrap::zlib_decompress(&[0, 0, 0, 0, 0, 0]).unwrap_err() == Error::BadHeader);
+    check(
+        zwrap::inflate_max(&[0x01, 0x01, 0x00, 0xfe, 0xff, b'Z'], 0).unwrap_err()
+            == Error::TooLarge,
+    );
+    check(zwrap::gzip_decompress(b"nope").unwrap_err() == Error::Truncated);
+    check(zwrap::gzip_decompress(&[0u8; 20]).unwrap_err() == Error::BadHeader);
+    // FDICT set, header still divisible by 31.
+    let mut flg = 0u8;
+    for fcheck in 0..32u16 {
+        let candidate = 0x20 | fcheck as u8;
+        if (0x78u16 * 256 + u16::from(candidate)) % 31 == 0 {
+            flg = candidate;
+            break;
+        }
+    }
+    check(flg != 0);
+    let dict = [0x78, flg, 0, 0, 0, 1];
+    check(zwrap::zlib_decompress(&dict).unwrap_err() == Error::Dictionary);
+}
+
+#[test]
+fn python_fixtures() {
+    const NAMES: &[&str] = &["empty", "a", "hello", "overlap", "text", "bin", "gap"];
+    for name in NAMES {
+        let plain = std::fs::read(format!("tests/fixtures/{name}.plain")).unwrap();
+        let raw = std::fs::read(format!("tests/fixtures/{name}.raw")).unwrap();
+        let zlib9 = std::fs::read(format!("tests/fixtures/{name}.zlib9")).unwrap();
+        let zlib1 = std::fs::read(format!("tests/fixtures/{name}.zlib1")).unwrap();
+        let gz = std::fs::read(format!("tests/fixtures/{name}.gz")).unwrap();
+        check(zwrap::inflate(&raw).unwrap() == plain);
+        check(zwrap::zlib_decompress(&zlib9).unwrap() == plain);
+        check(zwrap::zlib_decompress(&zlib1).unwrap() == plain);
+        check(zwrap::gzip_decompress(&gz).unwrap() == plain);
+    }
+    let plain = std::fs::read("tests/fixtures/hello.plain").unwrap();
+    let named = std::fs::read("tests/fixtures/hello.name.gz").unwrap();
+    check(zwrap::gzip_decompress(&named).unwrap() == plain);
+    let cat = std::fs::read("tests/fixtures/hello.cat.gz").unwrap();
+    check(zwrap::gzip_decompress(&cat).unwrap() == b"onetwo");
+}
