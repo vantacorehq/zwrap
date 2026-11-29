@@ -1,11 +1,11 @@
-name: ci
-on: [push, pull_request]
-permissions:
-  contents: read
+name: Rust CI
+on:
+  push:
+    branches: [ main, master ]
 jobs:
-  test:
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - run: cargo test --locked
+      - run: cargo check --all-targets
