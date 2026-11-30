@@ -86,9 +86,9 @@ pub fn codes_from_lengths(lengths: &[u8]) -> Result<Vec<(u16, u8)>, Error> {
     }
     counts[0] = 0;
     let mut left = 1i32;
-    for len in 1..=15 {
+    for &count in counts.iter().skip(1) {
         left <<= 1;
-        left -= i32::from(counts[len]);
+        left -= i32::from(count);
         if left < 0 {
             return Err(Error::BadHuffman);
         }
@@ -185,8 +185,8 @@ mod tests {
     fn rfc_example_codes() {
         // A..H as symbols 0..7. Lengths from RFC 1951 section 3.2.2.
         let mut lens = [0u8; 8];
-        for i in 0..5 {
-            lens[i] = 3;
+        for length in lens.iter_mut().take(5) {
+            *length = 3;
         }
         lens[5] = 2;
         lens[6] = 4;
