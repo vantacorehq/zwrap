@@ -27,7 +27,7 @@ fn self_roundtrip() {
     round(b"a");
     round(b"hello hello hello hello");
     round(&vec![0u8; 1000]);
-    round(&vec![b'a'; 200]);
+    round(&[b'a'; 200]);
     round(
         b"The quick brown fox jumps over the lazy dog.\n"
             .repeat(200)
@@ -65,7 +65,7 @@ fn rejects() {
     let mut flg = 0u8;
     for fcheck in 0..32u16 {
         let candidate = 0x20 | fcheck as u8;
-        if (0x78u16 * 256 + u16::from(candidate)) % 31 == 0 {
+        if (0x78u16 * 256 + u16::from(candidate)).is_multiple_of(31) {
             flg = candidate;
             break;
         }
