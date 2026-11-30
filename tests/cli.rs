@@ -20,7 +20,7 @@ fn cli_three_wrappers() {
     for cmd in ["raw", "zlib", "gzip"] {
         let (code, compressed, err) = run(&[cmd], src);
         assert_eq!(code, 0, "{}", String::from_utf8_lossy(&err));
-        assert!(!compressed.is_empty() || src.is_empty());
+        assert!(!compressed.is_empty());
         let (code, plain, err) = run(&[cmd, "-d"], &compressed);
         assert_eq!(code, 0, "{}", String::from_utf8_lossy(&err));
         assert_eq!(plain, src);
