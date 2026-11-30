@@ -31,13 +31,13 @@ impl<'a> BitIn<'a> {
     }
 
     pub fn align(&mut self) {
-        if self.pos % 8 != 0 {
+        if !self.pos.is_multiple_of(8) {
             self.pos = (self.pos + 7) & !7;
         }
     }
 
     pub fn byte_pos(&self) -> usize {
-        (self.pos + 7) / 8
+        self.pos.div_ceil(8)
     }
 }
 
