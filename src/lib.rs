@@ -154,6 +154,10 @@ fn gzip_member(data: &[u8], max_output: usize) -> Result<Member, Error> {
         if data.len() - pos < 2 {
             return Err(Error::Truncated);
         }
+        let expected = u16::from_le_bytes([data[pos], data[pos + 1]]);
+        if expected != checksum::crc32(&data[..pos]) as u16 {
+            return Err(Error::Checksum);
+        }
         pos += 2;
     }
     let (bytes, used) = inflate::inflate_until(&data[pos..], max_output)?;
