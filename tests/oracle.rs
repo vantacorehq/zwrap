@@ -9,6 +9,21 @@ fn check(ok: bool) {
 
 static CHECKS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 
+fn test_crc32(data: &[u8]) -> u32 {
+    let mut crc = 0xffff_ffffu32;
+    for &byte in data {
+        crc ^= u32::from(byte);
+        for _ in 0..8 {
+            crc = if crc & 1 == 1 {
+                0xedb8_8320 ^ (crc >> 1)
+            } else {
+                crc >> 1
+            };
+        }
+    }
+    !crc
+}
+
 fn round(data: &[u8]) {
     let raw = zwrap::deflate(data);
     check(zwrap::inflate(&raw).unwrap() == data);
@@ -73,6 +88,18 @@ fn rejects() {
     check(flg != 0);
     let dict = [0x78, flg, 0, 0, 0, 1];
     check(zwrap::zlib_decompress(&dict).unwrap_err() == Error::Dictionary);
+}
+
+#[test]
+fn gzip_header_crc_is_verified() {
+    let mut gzip = zwrap::gzip_compress(b"header checksum");
+    gzip[3] |= 0x02;
+    let header_crc = (test_crc32(&gzip[..10]) as u16).to_le_bytes();
+    gzip.splice(10..10, header_crc);
+    check(zwrap::gzip_decompress(&gzip).unwrap() == b"header checksum");
+
+    gzip[10] ^= 0x01;
+    check(zwrap::gzip_decompress(&gzip).unwrap_err() == Error::Checksum);
 }
 
 #[test]
