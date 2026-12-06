@@ -31,13 +31,21 @@ impl<'a> BitIn<'a> {
     }
 
     pub fn align(&mut self) {
-        if !self.pos.is_multiple_of(8) {
-            self.pos = (self.pos + 7) & !7;
+        let remainder = self.pos % 8;
+        if remainder != 0 {
+            // Bit positions are bounded by the size of an allocated input
+            // slice, so advancing to the next byte cannot overflow.
+            self.pos += 8 - remainder;
         }
     }
 
     pub fn byte_pos(&self) -> usize {
-        self.pos.div_ceil(8)
+        let whole_bytes = self.pos / 8;
+        if self.pos % 8 == 0 {
+            whole_bytes
+        } else {
+            whole_bytes + 1
+        }
     }
 }
 
