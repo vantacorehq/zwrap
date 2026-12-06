@@ -186,10 +186,10 @@ mod tests {
         let mut lengths = vec![0u8; 257 + 1];
         lengths[65] = 1;
         lengths[257] = 1;
-        assert_eq!(
-            dynamic_decoders(&lengths, 257, 1).unwrap_err(),
-            Error::BadHuffman
-        );
+        assert!(matches!(
+            dynamic_decoders(&lengths, 257, 1),
+            Err(Error::BadHuffman)
+        ));
 
         lengths[256] = 1;
         assert!(dynamic_decoders(&lengths, 257, 1).is_ok());
