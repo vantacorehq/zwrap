@@ -162,14 +162,38 @@ fn dynamic(bits: &mut BitIn<'_>, out: &mut Vec<u8>, max_output: usize) -> Result
             _ => return Err(Error::BadHuffman),
         }
     }
-    let lit = Decoder::from_lengths(&lens[..nlit])?;
-    let dist = Decoder::from_lengths(&lens[nlit..])?;
+    let (lit, dist) = dynamic_decoders(&lens, nlit, ndist)?;
     coded(bits, &lit, &dist, out, max_output)
+}
+
+fn dynamic_decoders(lens: &[u8], nlit: usize, ndist: usize) -> Result<(Decoder, Decoder), Error> {
+    // RFC 1951 requires the end-of-block symbol in every literal/length tree.
+    // Without it, a malformed stream can never terminate its compressed block.
+    if lens.get(256).copied().unwrap_or(0) == 0 {
+        return Err(Error::BadHuffman);
+    }
+    let lit = Decoder::from_lengths(&lens[..nlit])?;
+    let dist = Decoder::from_lengths(&lens[nlit..nlit + ndist])?;
+    Ok((lit, dist))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn dynamic_tree_requires_end_of_block_symbol() {
+        let mut lengths = vec![0u8; 257 + 1];
+        lengths[65] = 1;
+        lengths[257] = 1;
+        assert_eq!(
+            dynamic_decoders(&lengths, 257, 1).unwrap_err(),
+            Error::BadHuffman
+        );
+
+        lengths[256] = 1;
+        assert!(dynamic_decoders(&lengths, 257, 1).is_ok());
+    }
 
     #[test]
     fn stored_byte() {
