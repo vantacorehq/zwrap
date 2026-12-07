@@ -91,6 +91,44 @@ fn rejects() {
 }
 
 #[test]
+fn malformed_inputs_never_panic() {
+    use std::panic::catch_unwind;
+
+    let mut state = 0x9e37_79b9_7f4a_7c15u64;
+    for case in 0..2048usize {
+        state ^= state << 7;
+        state ^= state >> 9;
+        state ^= state << 8;
+        let len = (state as usize) & 0xff;
+        let mut input = Vec::with_capacity(len);
+        for _ in 0..len {
+            state ^= state << 7;
+            state ^= state >> 9;
+            state ^= state << 8;
+            input.push(state as u8);
+        }
+
+        let result = catch_unwind(|| {
+            let _ = zwrap::inflate_max(&input, 4096);
+            let _ = zwrap::zlib_decompress_max(&input, 4096);
+            let _ = zwrap::gzip_decompress_max(&input, 4096);
+        });
+        assert!(result.is_ok(), "decoder panicked on deterministic input {case}");
+    }
+}
+
+#[test]
+fn decompression_limits_apply_across_concatenated_gzip_members() {
+    let first = zwrap::gzip_compress(b"one");
+    let second = zwrap::gzip_compress(b"two");
+    let mut concatenated = first;
+    concatenated.extend_from_slice(&second);
+
+    check(zwrap::gzip_decompress_max(&concatenated, 6).unwrap() == b"onetwo");
+    check(zwrap::gzip_decompress_max(&concatenated, 5).unwrap_err() == Error::TooLarge);
+}
+
+#[test]
 fn gzip_header_crc_is_verified() {
     let mut gzip = zwrap::gzip_compress(b"header checksum");
     gzip[3] |= 0x02;
