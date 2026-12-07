@@ -153,9 +153,21 @@ fn python_fixtures() {
         let zlib1 = std::fs::read(format!("tests/fixtures/{name}.zlib1")).unwrap();
         let gz = std::fs::read(format!("tests/fixtures/{name}.gz")).unwrap();
         assert_eq!(zwrap::inflate(&raw).unwrap(), plain, "raw fixture {name}");
-        assert_eq!(zwrap::zlib_decompress(&zlib9).unwrap(), plain, "zlib level-9 fixture {name}");
-        assert_eq!(zwrap::zlib_decompress(&zlib1).unwrap(), plain, "zlib level-1 fixture {name}");
-        assert_eq!(zwrap::gzip_decompress(&gz).unwrap(), plain, "gzip fixture {name}");
+        assert_eq!(
+            zwrap::zlib_decompress(&zlib9).unwrap(),
+            plain,
+            "zlib level-9 fixture {name}"
+        );
+        assert_eq!(
+            zwrap::zlib_decompress(&zlib1).unwrap(),
+            plain,
+            "zlib level-1 fixture {name}"
+        );
+        assert_eq!(
+            zwrap::gzip_decompress(&gz).unwrap(),
+            plain,
+            "gzip fixture {name}"
+        );
     }
     let plain = std::fs::read("tests/fixtures/hello.plain").unwrap();
     let named = std::fs::read("tests/fixtures/hello.name.gz").unwrap();
