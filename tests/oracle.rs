@@ -113,7 +113,10 @@ fn malformed_inputs_never_panic() {
             let _ = zwrap::zlib_decompress_max(&input, 4096);
             let _ = zwrap::gzip_decompress_max(&input, 4096);
         });
-        assert!(result.is_ok(), "decoder panicked on deterministic input {case}");
+        assert!(
+            result.is_ok(),
+            "decoder panicked on deterministic input {case}"
+        );
     }
 }
 
