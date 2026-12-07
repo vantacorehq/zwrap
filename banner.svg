@@ -1,20 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320">
-  <rect width="1200" height="320" fill="#07090d"/>
-  <defs>
-    <pattern id="g" width="40" height="40" patternUnits="userSpaceOnUse">
-      <path d="M40 0H0V40" fill="none" stroke="#18202b" stroke-width="1"/>
-    </pattern>
-  </defs>
-  <rect width="1200" height="320" fill="url(#g)"/>
-  <rect width="8" height="320" fill="#e07a4a"/>
-  <text x="64" y="148" fill="#e8edf2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="72">zwrap</text>
-  <text x="64" y="198" fill="#8b97a8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="22">DEFLATE · zlib wrapper · gzip wrapper</text>
-  <g fill="none" stroke="#e07a4a" stroke-width="2">
-    <rect x="860" y="78" width="250" height="36" rx="2"/>
-    <rect x="900" y="132" width="210" height="36" rx="2"/>
-    <rect x="940" y="186" width="170" height="36" rx="2"/>
-  </g>
-  <text x="878" y="102" fill="#c9d2de" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="16">78 9C C3 48 …</text>
-  <text x="918" y="156" fill="#c9d2de" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="16">1F 8B 08 00</text>
-  <text x="958" y="210" fill="#c9d2de" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="16">BFINAL</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="500" viewBox="0 0 1600 500" role="img" aria-labelledby="t d">
+<title id="t">zwrap — DEFLATE, zlib and gzip implementation</title><desc id="d">A bitstream decoding instrument showing a DEFLATE block, Huffman code path, zlib framing and gzip integrity trailer.</desc>
+<defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#0c0a09"/><stop offset=".55" stop-color="#1c1714"/><stop offset="1" stop-color="#090a0b"/></linearGradient><linearGradient id="copper" x2="1"><stop stop-color="#82482f"/><stop offset=".5" stop-color="#e3a078"/><stop offset="1" stop-color="#8e5135"/></linearGradient><pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#d9b5a0" stroke-opacity=".04"/></pattern></defs>
+<rect width="1600" height="500" fill="url(#bg)"/><rect width="1600" height="500" fill="url(#grid)"/><path d="M64 42H1536M64 458H1536" stroke="#86573e" stroke-opacity=".55"/>
+<g fill="#bd927b" font-family="monospace" font-size="12" letter-spacing="3"><text x="78" y="78">VANTACORE SYSTEMS / DATA COMPRESSION</text><text x="1522" y="78" text-anchor="end">RFC 1951 · RFC 1950 · RFC 1952</text></g>
+<text x="76" y="220" fill="#f2eee9" font-family="Arial,sans-serif" font-size="100" font-weight="700" letter-spacing="-4">ZWRAP</text>
+<text x="82" y="270" fill="#c2b2a8" font-family="monospace" font-size="16" letter-spacing="2">DEFLATE CORE / ZLIB FRAMING / GZIP MEMBERS</text>
+<path d="M82 306H620" stroke="url(#copper)" stroke-width="2"/>
+<g fill="#9e8172" font-family="monospace" font-size="10" letter-spacing="2"><text x="82" y="340">LZ77 MATCHES</text><text x="260" y="340">HUFFMAN CODES</text><text x="465" y="340">CHECKSUMS</text></g>
+<g transform="translate(790 106)">
+ <rect x="0" y="0" width="690" height="270" fill="#120f0e" stroke="#956247"/>
+ <g fill="#1e1714" stroke="#9a674c"><rect x="24" y="38" width="642" height="48"/><rect x="24" y="108" width="642" height="48"/><rect x="24" y="178" width="642" height="48"/></g>
+ <g fill="#d9b7a2" font-family="monospace" font-size="12"><text x="44" y="67">RAW DEFLATE</text><text x="645" y="67" text-anchor="end">BLOCK / LZ77 / HUFFMAN</text><text x="44" y="137">ZLIB WRAPPER</text><text x="645" y="137" text-anchor="end">CMF / FLG / ADLER-32</text><text x="44" y="207">GZIP WRAPPER</text><text x="645" y="207" text-anchor="end">HEADER / CRC-32 / ISIZE</text></g>
+ <path d="M345 86V108M337 100l8 9 8-9M345 156V178M337 170l8 9 8-9" fill="none" stroke="url(#copper)" stroke-width="2"/>
+ <g fill="#d68c63"><circle cx="24" cy="62" r="4"/><circle cx="24" cy="132" r="4"/><circle cx="24" cy="202" r="4"/></g>
+ <path d="M24 244H666" stroke="#694a39" stroke-dasharray="4 7"/>
+ <text x="345" y="262" text-anchor="middle" fill="#a57d68" font-family="monospace" font-size="10" letter-spacing="2">STORED · FIXED · DYNAMIC BLOCKS</text>
+</g>
+<text x="82" y="426" fill="#826c60" font-family="monospace" font-size="10" letter-spacing="2">PURE RUST  /  NO C LIBRARY  /  NO CRATES.IO DEPENDENCIES</text>
 </svg>
