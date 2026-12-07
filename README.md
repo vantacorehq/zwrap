@@ -1,42 +1,74 @@
-![zwrap](banner.svg)
+<p align="center">
+  <img src="banner.svg" alt="zwrap — DEFLATE, zlib and gzip" width="100%">
+</p>
 
 # zwrap
 
-DEFLATE, in Rust, with the two wrappers that actually carry it.
+**A dependency-free Rust implementation of DEFLATE with zlib and gzip wrappers.**
 
-Raw blocks are RFC 1951. The zlib wrapper is RFC 1950 (CMF/FLG and Adler-32). The gzip wrapper is RFC 1952 (header, CRC-32, isize, and a second member if one follows). There is no C library under this and no crates.io dependency.
+The crate implements the raw DEFLATE bitstream (RFC 1951), zlib framing (RFC 1950), and gzip framing (RFC 1952). No C compression library or crates.io dependency sits underneath it.
+
+## API
 
 ```rust
-let src = b"hello hello hello";
-let wrapped = zwrap::zlib_compress(src);
-assert_eq!(zwrap::zlib_decompress(&wrapped).unwrap(), src);
+let source = b"hello hello hello";
+
+let encoded = zwrap::zlib_compress(source);
+let decoded = zwrap::zlib_decompress(&encoded).unwrap();
+
+assert_eq!(decoded, source);
 ```
 
-The command line reads stdin and writes stdout. The cap is 32 MiB either way.
+The command-line interface reads stdin and writes stdout:
 
+```sh
+zwrap zlib < input.bin > input.bin.z
+zwrap zlib -d < input.bin.z > output.bin
+zwrap gzip < input.bin > input.bin.gz
+zwrap gzip -d < input.bin.gz > output.bin
+zwrap raw < input.bin > input.deflate
+zwrap raw -d < input.deflate > output.bin
 ```
-zwrap zlib < file > file.z
-zwrap zlib -d < file.z > file
-zwrap gzip [-d]
-zwrap raw [-d]
-```
 
-## Build
+The CLI input/output cap is 32 MiB.
 
-Rust 1.70 or later. C++ is not involved.
+## Compression and decoding
 
-```
+The compressor chooses the smaller valid representation between stored blocks and LZ77 plus Huffman coding. Huffman blocks use dynamic trees when code lengths fit the 15-bit limit; otherwise the fixed trees defined by the RFC are used.
+
+- 32 KiB DEFLATE window.
+- Overlapping match copies are supported (including distance-one repetition).
+- Inputs larger than 64 KiB are split into multiple blocks in one stream; matches do not reach into a previous block.
+- Decoder accepts stored, fixed, and dynamic blocks.
+- zlib validates CMF/FLG and Adler-32.
+- gzip validates CRC-32 and ISIZE, skips extra fields, file name, comment, and header CRC, and accepts concatenated members.
+- Preset dictionaries (`FDICT`) are rejected.
+
+The decoder output is capped at 32 MiB by default. Use `zlib_decompress_max`, `gzip_decompress_max`, or `inflate_max` to supply a different explicit limit.
+
+## Compatibility checks
+
+Tests include streams produced by CPython's `zlib` and `gzip` at two compression levels, plus gzip members with a file name and concatenated members. The reverse direction is checked by decoding this crate's output with Python's standard library.
+
+Compressed bytes are not expected to match another compressor byte-for-byte; DEFLATE permits multiple valid encodings of the same input.
+
+## Build and test
+
+Requires Rust 1.70 or later.
+
+```bash
 cargo test --locked
 ```
 
-## What the bytes go through
+## Scope and safety
 
-The compressor picks the smaller of two valid streams: stored blocks, or LZ77 plus Huffman. Huffman blocks are dynamic when the code lengths fit in 15 bits, otherwise the fixed trees from the RFC. A match copies overlapping bytes (`dist = 1` repeats a byte). The window is 32 KiB. Input larger than 64 KiB is several blocks in one stream; a match does not reach into the previous block.
+- This is not a ZIP or TAR reader.
+- The API is not a streaming `Read`/`Write` adapter.
+- The implementation is not concurrent.
+- No speed advantage over another compressor is claimed.
+- Random or incompressible input may produce a larger stream.
+- Do not set an untrusted-input decompression limit to an unbounded value.
 
-The decoder accepts stored, fixed, and dynamic blocks. Gzip extra fields, a file name, a comment, and a header CRC are skipped. A preset dictionary (`FDICT`) is rejected. Output stops at 32 MiB unless `zlib_decompress_max`, `gzip_decompress_max`, or `inflate_max` is called with another limit.
+## License
 
-Tests include streams written by CPython's `zlib` and `gzip`, at two compression levels, plus a gzip member that carries a file name and two members stuck together. The other direction was checked here by feeding this crate's output back into that same Python. The files are not byte-identical to zlib's and they are not supposed to be.
-
-## What this is not
-
-Not a zip reader. Not a tar tool. Not a streaming `Read`/`Write` object. Not concurrent. Not a claim about speed. Random input can get larger. Do not point `*_max` at an untrusted buffer with a huge cap.
+See [LICENSE](LICENSE).
