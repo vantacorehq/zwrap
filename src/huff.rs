@@ -241,8 +241,14 @@ mod tests {
     #[test]
     fn oversized_symbol_tables_are_rejected_without_narrowing() {
         let lengths = vec![0u8; u16::MAX as usize + 2];
-        assert!(matches!(Decoder::from_lengths(&lengths), Err(Error::BadHuffman)));
-        assert!(matches!(codes_from_lengths(&lengths), Err(Error::BadHuffman)));
+        assert!(matches!(
+            Decoder::from_lengths(&lengths),
+            Err(Error::BadHuffman)
+        ));
+        assert!(matches!(
+            codes_from_lengths(&lengths),
+            Err(Error::BadHuffman)
+        ));
         assert!(lengths_from_freq(&vec![0u32; u16::MAX as usize + 2]).is_none());
     }
 
