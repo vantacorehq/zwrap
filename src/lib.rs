@@ -71,7 +71,8 @@ pub fn zlib_decompress_max(data: &[u8], max_output: usize) -> Result<Vec<u8>, Er
     if flg & 0x20 != 0 {
         return Err(Error::Dictionary);
     }
-    let (out, end) = inflate::inflate_until(&data[2..], max_output)?;
+    let window = 1usize << (usize::from(cmf >> 4) + 8);
+    let (out, end) = inflate::inflate_until_with_window(&data[2..], max_output, window)?;
     let rest = data.len() - 2;
     if rest < end + 4 {
         return Err(Error::Truncated);
