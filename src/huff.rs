@@ -95,7 +95,7 @@ pub fn codes_from_lengths(lengths: &[u8]) -> Result<Vec<(u16, u8)>, Error> {
     let mut left = 1i32;
     for &count in counts.iter().skip(1) {
         left <<= 1;
-        left -= i32::from(count);
+        left -= count as i32;
         if left < 0 {
             return Err(Error::BadHuffman);
         }
