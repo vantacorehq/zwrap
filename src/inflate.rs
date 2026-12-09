@@ -51,7 +51,7 @@ fn inflate_blocks(
                 let dist = Decoder::from_lengths(&fixed_dist_lengths())?;
                 coded(bits, &lit, &dist, &mut out, max_output, max_distance)?;
             }
-            2 => dynamic(bits, &mut out, max_output)?,
+            2 => dynamic(bits, &mut out, max_output, max_distance)?,
             _ => return Err(Error::BadBlock),
         }
         if bfinal == 1 {
