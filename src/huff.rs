@@ -253,6 +253,19 @@ mod tests {
     }
 
     #[test]
+    fn overflowing_per_length_counts_are_rejected() {
+        let lengths = vec![1u8; u16::MAX as usize + 1];
+        assert!(matches!(
+            Decoder::from_lengths(&lengths),
+            Err(Error::BadHuffman)
+        ));
+        assert!(matches!(
+            codes_from_lengths(&lengths),
+            Err(Error::BadHuffman)
+        ));
+    }
+
+    #[test]
     fn maximum_u16_symbol_index_is_preserved() {
         let mut lengths = vec![0u8; u16::MAX as usize + 1];
         lengths[u16::MAX as usize] = 1;
