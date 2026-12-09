@@ -2,7 +2,7 @@ use crate::error::Error;
 
 #[derive(Clone)]
 pub struct Decoder {
-    counts: [u16; 16],
+    counts: [usize; 16],
     symbols: Vec<u16>,
     min: [i32; 16],
     max: [i32; 16],
@@ -26,7 +26,7 @@ impl Decoder {
         let mut left = 1i32;
         for &count in counts.iter().skip(1) {
             left <<= 1;
-            left -= i32::from(count);
+            left -= count as i32;
             if left < 0 {
                 return Err(Error::BadHuffman);
             }
@@ -103,7 +103,7 @@ pub fn codes_from_lengths(lengths: &[u8]) -> Result<Vec<(u16, u8)>, Error> {
     let mut next = [0u32; 16];
     let mut code = 0u32;
     for len in 1..=15 {
-        code = (code + u32::from(counts[len - 1])) << 1;
+        code = (code + counts[len - 1] as u32) << 1;
         next[len] = code;
     }
     let mut out = vec![(0u16, 0u8); lengths.len()];
@@ -236,6 +236,28 @@ mod tests {
         let mut r = BitIn::new(&bytes);
         assert_eq!(dec.decode(|| r.bit()).unwrap(), 65);
         assert_eq!(dec.decode(|| r.bit()).unwrap(), 256);
+    }
+
+    #[test]
+    fn oversized_symbol_tables_are_rejected_without_narrowing() {
+        let lengths = vec![0u8; u16::MAX as usize + 2];
+        assert!(matches!(Decoder::from_lengths(&lengths), Err(Error::BadHuffman)));
+        assert!(matches!(codes_from_lengths(&lengths), Err(Error::BadHuffman)));
+        assert!(lengths_from_freq(&vec![0u32; u16::MAX as usize + 2]).is_none());
+    }
+
+    #[test]
+    fn maximum_u16_symbol_index_is_preserved() {
+        let mut lengths = vec![0u8; u16::MAX as usize + 1];
+        lengths[u16::MAX as usize] = 1;
+        let codes = codes_from_lengths(&lengths).unwrap();
+        assert_eq!(codes[u16::MAX as usize], (0, 1));
+        let decoder = Decoder::from_lengths(&lengths).unwrap();
+        let mut bits = BitOut::new();
+        bits.put_code(0, 1);
+        let bytes = bits.finish();
+        let mut input = BitIn::new(&bytes);
+        assert_eq!(decoder.decode(|| input.bit()).unwrap(), u16::MAX);
     }
 
     #[test]
