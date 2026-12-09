@@ -358,5 +358,12 @@ mod window_tests {
                 .0,
             expected
         );
+        let mut zlib = vec![0x08, crate::zlib_flg(0x08)];
+        zlib.extend_from_slice(&raw);
+        zlib.extend_from_slice(&crate::checksum::adler32(&expected).to_be_bytes());
+        assert_eq!(
+            crate::zlib_decompress(&zlib).unwrap_err(),
+            crate::error::Error::BadDistance
+        );
     }
 }
