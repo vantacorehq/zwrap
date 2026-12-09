@@ -1,25 +1,26 @@
-<p align="center">
-  <img src="banner.svg" alt="zwrap — DEFLATE, zlib and gzip" width="100%">
-</p>
-
 # zwrap
 
-**A dependency-free Rust implementation of DEFLATE with zlib and gzip wrappers.**
+A dependency-free Rust implementation of DEFLATE, zlib, and gzip.
 
-The crate implements the raw DEFLATE bitstream (RFC 1951), zlib framing (RFC 1950), and gzip framing (RFC 1952). No C compression library or crates.io dependency sits underneath it.
+The crate implements raw DEFLATE (RFC 1951), zlib framing (RFC 1950), and gzip framing (RFC 1952) without a C compression library or crates.io runtime dependency.
 
-## API
+## Library API
 
 ```rust
 let source = b"hello hello hello";
 
 let encoded = zwrap::zlib_compress(source);
-let decoded = zwrap::zlib_decompress(&encoded).unwrap();
+let decoded = zwrap::zlib_decompress(&encoded)?;
 
 assert_eq!(decoded, source);
+# Ok::<(), zwrap::Error>(())
 ```
 
-The command-line interface reads stdin and writes stdout:
+The decoder accepts stored, fixed-Huffman, and dynamic-Huffman DEFLATE blocks. The compressor compares stored blocks with LZ77/Huffman output and chooses the smaller valid representation.
+
+## Command-line interface
+
+The CLI reads standard input and writes standard output:
 
 ```sh
 zwrap zlib < input.bin > input.bin.z
@@ -30,25 +31,21 @@ zwrap raw < input.bin > input.deflate
 zwrap raw -d < input.deflate > output.bin
 ```
 
-The CLI input/output cap is 32 MiB.
+The CLI input and output cap is 32 MiB.
 
-## Compression and decoding
-
-The compressor chooses the smaller valid representation between stored blocks and LZ77 plus Huffman coding. Huffman blocks use dynamic trees when code lengths fit the 15-bit limit; otherwise the fixed trees defined by the RFC are used.
+## Format behavior
 
 - 32 KiB DEFLATE window.
-- Overlapping match copies are supported (including distance-one repetition).
-- Inputs larger than 64 KiB are split into multiple blocks in one stream; matches do not reach into a previous block.
-- Decoder accepts stored, fixed, and dynamic blocks.
+- Overlapping LZ77 copies are supported, including distance-one repetition.
+- Inputs larger than 64 KiB are split into multiple blocks; matches do not reach into a previous block.
 - zlib validates CMF/FLG and Adler-32.
 - gzip validates CRC-32 and ISIZE, skips extra fields, file name, comment, and header CRC, and accepts concatenated members.
 - Preset dictionaries (`FDICT`) are rejected.
+- Decoder output is capped at 32 MiB by default. Use `zlib_decompress_max`, `gzip_decompress_max`, or `inflate_max` to set an explicit limit.
 
-The decoder output is capped at 32 MiB by default. Use `zlib_decompress_max`, `gzip_decompress_max`, or `inflate_max` to supply a different explicit limit.
+## Compatibility
 
-## Compatibility checks
-
-Tests include streams produced by CPython's `zlib` and `gzip` at two compression levels, plus gzip members with a file name and concatenated members. The reverse direction is checked by decoding this crate's output with Python's standard library.
+Tests include streams produced by CPython's `zlib` and `gzip` modules at multiple compression levels. The reverse direction decodes this crate's output with Python's standard library.
 
 Compressed bytes are not expected to match another compressor byte-for-byte; DEFLATE permits multiple valid encodings of the same input.
 
@@ -60,14 +57,14 @@ Requires Rust 1.70 or later.
 cargo test --locked
 ```
 
-## Scope and safety
+## Scope
 
 - This is not a ZIP or TAR reader.
 - The API is not a streaming `Read`/`Write` adapter.
 - The implementation is not concurrent.
 - No speed advantage over another compressor is claimed.
 - Random or incompressible input may produce a larger stream.
-- Do not set an untrusted-input decompression limit to an unbounded value.
+- Do not use an unbounded decompression limit for untrusted input.
 
 ## License
 
