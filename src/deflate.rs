@@ -326,7 +326,6 @@ fn encode_dynamic(tokens: &[Tok], final_block: bool) -> Option<BitOut> {
     Some(w)
 }
 
-
 #[cfg(test)]
 mod window_tests {
     use super::*;
@@ -348,8 +347,7 @@ mod window_tests {
             expected
         );
         assert_eq!(
-            crate::inflate::inflate_until_with_window(&raw, expected.len(), 256)
-                .unwrap_err(),
+            crate::inflate::inflate_until_with_window(&raw, expected.len(), 256).unwrap_err(),
             crate::error::Error::BadDistance
         );
         assert_eq!(
