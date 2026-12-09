@@ -325,3 +325,38 @@ fn encode_dynamic(tokens: &[Tok], final_block: bool) -> Option<BitOut> {
     write_tokens(&mut w, tokens, &lit_codes, &dist_codes);
     Some(w)
 }
+
+
+#[cfg(test)]
+mod window_tests {
+    use super::*;
+
+    #[test]
+    fn zlib_window_limit_rejects_long_backreferences() {
+        let tokens = (0..300)
+            .map(|i| Tok::Lit((i % 251) as u8))
+            .chain(std::iter::once(Tok::Match { len: 3, dist: 300 }))
+            .collect::<Vec<_>>();
+        let raw = encode_fixed(&tokens, true).finish();
+        let expected = (0..300)
+            .map(|i| (i % 251) as u8)
+            .chain([0, 1, 2])
+            .collect::<Vec<_>>();
+
+        assert_eq!(
+            crate::inflate::inflate(&raw, expected.len()).unwrap(),
+            expected
+        );
+        assert_eq!(
+            crate::inflate::inflate_until_with_window(&raw, expected.len(), 256)
+                .unwrap_err(),
+            crate::error::Error::BadDistance
+        );
+        assert_eq!(
+            crate::inflate::inflate_until_with_window(&raw, expected.len(), 512)
+                .unwrap()
+                .0,
+            expected
+        );
+    }
+}
