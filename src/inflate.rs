@@ -191,7 +191,9 @@ fn dynamic_decoders(lens: &[u8], nlit: usize, ndist: usize) -> Result<(Decoder, 
     if lens.get(256).copied().unwrap_or(0) == 0 {
         return Err(Error::BadHuffman);
     }
-    let distance_lengths = lens.get(nlit..nlit.saturating_add(ndist)).ok_or(Error::BadHuffman)?;
+    let distance_lengths = lens
+        .get(nlit..nlit.saturating_add(ndist))
+        .ok_or(Error::BadHuffman)?;
     if distance_lengths.iter().all(|&length| length == 0) {
         return Err(Error::BadHuffman);
     }
