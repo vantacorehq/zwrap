@@ -17,8 +17,17 @@ pub fn inflate(data: &[u8], max_output: usize) -> Result<Vec<u8>, Error> {
 /// including the padding bits in the last byte. Bytes after that are left for
 /// the wrapper (Adler-32, CRC, or the next gzip member).
 pub fn inflate_until(data: &[u8], max_output: usize) -> Result<(Vec<u8>, usize), Error> {
+    inflate_until_with_window(data, max_output, 32_768)
+}
+
+/// Decode raw DEFLATE while enforcing the wrapper's advertised history window.
+pub fn inflate_until_with_window(
+    data: &[u8],
+    max_output: usize,
+    max_distance: usize,
+) -> Result<(Vec<u8>, usize), Error> {
     let mut bits = BitIn::new(data);
-    let out = inflate_blocks(&mut bits, max_output)?;
+    let out = inflate_blocks(&mut bits, max_output, max_distance)?;
     bits.align();
     let end = bits.byte_pos();
     if end > data.len() {
@@ -27,7 +36,11 @@ pub fn inflate_until(data: &[u8], max_output: usize) -> Result<(Vec<u8>, usize),
     Ok((out, end))
 }
 
-fn inflate_blocks(bits: &mut BitIn<'_>, max_output: usize) -> Result<Vec<u8>, Error> {
+fn inflate_blocks(
+    bits: &mut BitIn<'_>,
+    max_output: usize,
+    max_distance: usize,
+) -> Result<Vec<u8>, Error> {
     let mut out = Vec::new();
     loop {
         let bfinal = bits.bit()?;
@@ -36,7 +49,7 @@ fn inflate_blocks(bits: &mut BitIn<'_>, max_output: usize) -> Result<Vec<u8>, Er
             1 => {
                 let lit = Decoder::from_lengths(&fixed_lit_lengths())?;
                 let dist = Decoder::from_lengths(&fixed_dist_lengths())?;
-                coded(bits, &lit, &dist, &mut out, max_output)?;
+                coded(bits, &lit, &dist, &mut out, max_output, max_distance)?;
             }
             2 => dynamic(bits, &mut out, max_output)?,
             _ => return Err(Error::BadBlock),
@@ -76,6 +89,7 @@ fn coded(
     dist: &Decoder,
     out: &mut Vec<u8>,
     max_output: usize,
+    max_distance: usize,
 ) -> Result<(), Error> {
     loop {
         let sym = lit.decode(|| bits.bit())?;
@@ -97,7 +111,7 @@ fn coded(
             }
             let dextra = bits.bits(u32::from(DIST_EXTRA[dsym]))?;
             let distance = DIST_BASE[dsym] as usize + dextra as usize;
-            if distance == 0 || distance > out.len() || distance > 32768 {
+            if distance == 0 || distance > out.len() || distance > max_distance {
                 return Err(Error::BadDistance);
             }
             fits(out.len(), len, max_output)?;
@@ -111,7 +125,12 @@ fn coded(
     }
 }
 
-fn dynamic(bits: &mut BitIn<'_>, out: &mut Vec<u8>, max_output: usize) -> Result<(), Error> {
+fn dynamic(
+    bits: &mut BitIn<'_>,
+    out: &mut Vec<u8>,
+    max_output: usize,
+    max_distance: usize,
+) -> Result<(), Error> {
     let nlit = bits.bits(5)? as usize + 257;
     let ndist = bits.bits(5)? as usize + 1;
     let nclen = bits.bits(4)? as usize + 4;
@@ -163,7 +182,7 @@ fn dynamic(bits: &mut BitIn<'_>, out: &mut Vec<u8>, max_output: usize) -> Result
         }
     }
     let (lit, dist) = dynamic_decoders(&lens, nlit, ndist)?;
-    coded(bits, &lit, &dist, out, max_output)
+    coded(bits, &lit, &dist, out, max_output, max_distance)
 }
 
 fn dynamic_decoders(lens: &[u8], nlit: usize, ndist: usize) -> Result<(Decoder, Decoder), Error> {
