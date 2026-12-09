@@ -11,7 +11,11 @@ pub struct Decoder {
 
 impl Decoder {
     pub fn from_lengths(lengths: &[u8]) -> Result<Self, Error> {
-        let mut counts = [0u16; 16];
+        // Symbol indices are represented as u16 throughout the decoder.
+        if lengths.len() > u16::MAX as usize + 1 {
+            return Err(Error::BadHuffman);
+        }
+        let mut counts = [0usize; 16];
         for &l in lengths {
             if l > 15 {
                 return Err(Error::BadHuffman);
@@ -27,21 +31,21 @@ impl Decoder {
                 return Err(Error::BadHuffman);
             }
         }
-        let total: usize = counts[1..].iter().map(|c| *c as usize).sum();
+        let total: usize = counts[1..].iter().sum();
         let mut symbols = vec![0u16; total];
         let mut index = [0usize; 16];
         for len in 1..15 {
-            index[len + 1] = index[len] + counts[len] as usize;
+            index[len + 1] = index[len] + counts[len];
         }
         let mut filled = index;
         let mut min = [0i32; 16];
         let mut max = [-1i32; 16];
         let mut code = 0u32;
         for len in 1..=15 {
-            code = (code + u32::from(counts[len - 1])) << 1;
+            code = (code + counts[len - 1] as u32) << 1;
             if counts[len] > 0 {
                 min[len] = code as i32;
-                max[len] = code as i32 + i32::from(counts[len]) - 1;
+                max[len] = code as i32 + counts[len] as i32 - 1;
             }
         }
         for (sym, &l) in lengths.iter().enumerate() {
@@ -77,7 +81,10 @@ impl Decoder {
 /// Canonical code per symbol. The integer is what the RFC numbers; the stream
 /// carries it most-significant bit first.
 pub fn codes_from_lengths(lengths: &[u8]) -> Result<Vec<(u16, u8)>, Error> {
-    let mut counts = [0u16; 16];
+    if lengths.len() > u16::MAX as usize + 1 {
+        return Err(Error::BadHuffman);
+    }
+    let mut counts = [0usize; 16];
     for &l in lengths {
         if l > 15 {
             return Err(Error::BadHuffman);
@@ -134,6 +141,10 @@ fn walk(nodes: &[Node], id: usize, depth: u8, lens: &mut [u8]) -> bool {
 
 /// Optimal lengths, or `None` when a code would exceed 15 bits.
 pub fn lengths_from_freq(freq: &[u32]) -> Option<Vec<u8>> {
+    // The public code representation stores symbol identifiers as u16.
+    if freq.len() > u16::MAX as usize + 1 {
+        return None;
+    }
     let mut nodes = Vec::new();
     let mut heap = std::collections::BinaryHeap::new();
     for (sym, &f) in freq.iter().enumerate() {
