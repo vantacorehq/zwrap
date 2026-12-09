@@ -191,10 +191,7 @@ fn dynamic_decoders(lens: &[u8], nlit: usize, ndist: usize) -> Result<(Decoder, 
     if lens.get(256).copied().unwrap_or(0) == 0 {
         return Err(Error::BadHuffman);
     }
-    let distance_lengths = lens
-        .get(nlit..nlit.saturating_add(ndist))
-        .ok_or(Error::BadHuffman)?;
-    if distance_lengths.iter().all(|&length| length == 0) {
+    if lens.len() < nlit.saturating_add(ndist) {
         return Err(Error::BadHuffman);
     }
     let lit = Decoder::from_lengths(&lens[..nlit])?;
@@ -221,13 +218,12 @@ mod tests {
     }
 
     #[test]
-    fn dynamic_tree_requires_at_least_one_distance_code() {
+    fn dynamic_tree_allows_an_unused_distance_alphabet() {
         let mut lengths = vec![0u8; 258];
         lengths[256] = 1;
-        assert!(matches!(
-            dynamic_decoders(&lengths, 257, 1),
-            Err(Error::BadHuffman)
-        ));
+        let (lit, dist) = dynamic_decoders(&lengths, 257, 1).unwrap();
+        assert_eq!(lit.decode(|| Ok(0)).unwrap(), 256);
+        assert_eq!(dist.decode(|| Ok(0)).unwrap_err(), Error::BadHuffman);
 
         lengths[257] = 1;
         assert!(dynamic_decoders(&lengths, 257, 1).is_ok());
