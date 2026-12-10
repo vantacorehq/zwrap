@@ -203,3 +203,35 @@ fn zlib_flg(cmf: u8) -> u8 {
     }
     0x9c
 }
+
+#[cfg(test)]
+mod limit_tests {
+    use super::*;
+
+    #[test]
+    fn output_limit_is_enforced_at_exact_boundary_for_all_wrappers() {
+        let plain = b"bounded decompression across wrapper formats";
+        let raw = deflate(plain);
+        let zlib = zlib_compress(plain);
+        let gzip = gzip_compress(plain);
+        let cap = plain.len();
+
+        assert_eq!(inflate_max(&raw, cap).unwrap(), plain);
+        assert_eq!(zlib_decompress_max(&zlib, cap).unwrap(), plain);
+        assert_eq!(gzip_decompress_max(&gzip, cap).unwrap(), plain);
+        assert_eq!(inflate_max(&raw, cap - 1), Err(Error::TooLarge));
+        assert_eq!(zlib_decompress_max(&zlib, cap - 1), Err(Error::TooLarge));
+        assert_eq!(gzip_decompress_max(&gzip, cap - 1), Err(Error::TooLarge));
+    }
+
+    #[test]
+    fn concatenated_gzip_members_share_one_output_budget() {
+        let first = gzip_compress(b"first");
+        let second = gzip_compress(b"second");
+        let mut stream = first;
+        stream.extend_from_slice(&second);
+
+        assert_eq!(gzip_decompress_max(&stream, 11).unwrap(), b"firstsecond");
+        assert_eq!(gzip_decompress_max(&stream, 10), Err(Error::TooLarge));
+    }
+}
