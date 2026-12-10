@@ -61,6 +61,28 @@ fn self_roundtrip() {
     round(&wide);
 }
 
+
+#[test]
+fn deterministic_payload_corpus_roundtrips_all_formats() {
+    let mut state = 0xd1b5_4a32_d192_ed03u64;
+    for case in 0..256usize {
+        state ^= state << 13;
+        state ^= state >> 7;
+        state ^= state << 17;
+        let len = (state as usize) % 4097;
+        let mut payload = Vec::with_capacity(len);
+        for _ in 0..len {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            payload.push((state >> 24) as u8);
+        }
+        round(&payload);
+        assert_eq!(zwrap::inflate(&zwrap::deflate(&payload)).unwrap(), payload,
+            "raw DEFLATE case {case}");
+    }
+}
+
 #[test]
 fn rejects() {
     let z = zwrap::zlib_compress(b"hello hello");
