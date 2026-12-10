@@ -61,7 +61,6 @@ fn self_roundtrip() {
     round(&wide);
 }
 
-
 #[test]
 fn deterministic_payload_corpus_roundtrips_all_formats() {
     let mut state = 0xd1b5_4a32_d192_ed03u64;
@@ -78,8 +77,11 @@ fn deterministic_payload_corpus_roundtrips_all_formats() {
             payload.push((state >> 24) as u8);
         }
         round(&payload);
-        assert_eq!(zwrap::inflate(&zwrap::deflate(&payload)).unwrap(), payload,
-            "raw DEFLATE case {case}");
+        assert_eq!(
+            zwrap::inflate(&zwrap::deflate(&payload)).unwrap(),
+            payload,
+            "raw DEFLATE case {case}"
+        );
     }
 }
 
