@@ -33,6 +33,18 @@ jobs:
       - name: Test documentation examples
         run: cargo test --doc
 
+  fuzz-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - name: Format fuzz targets
+        run: cargo fmt --manifest-path fuzz/Cargo.toml --all -- --check
+      - name: Compile fuzz targets
+        run: cargo check --manifest-path fuzz/Cargo.toml --bins
+
   msrv:
     runs-on: ubuntu-latest
     steps:
