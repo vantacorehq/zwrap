@@ -43,6 +43,22 @@ The CLI input and output cap is 32 MiB.
 - Preset dictionaries (`FDICT`) are rejected.
 - Decoder output is capped at 32 MiB by default. Use `zlib_decompress_max`, `gzip_decompress_max`, or `inflate_max` to set an explicit limit.
 
+## Parser fuzzing
+
+Two libFuzzer targets exercise untrusted-input handling and compressor round trips:
+
+- `decompress` feeds arbitrary bounded byte streams to the raw DEFLATE, zlib, and gzip decoders. Panics and sanitizer findings become fuzz failures.
+- `roundtrip` generates bounded payloads and checks all three encoder/decoder pairs preserve every byte.
+
+Install `cargo-fuzz`, then run:
+
+```sh
+cargo fuzz run decompress
+cargo fuzz run roundtrip
+```
+
+CI formats and compiles both fuzz targets on every change. Fuzzing campaigns are run locally or by a dedicated fuzzing service.
+
 ## Compatibility
 
 Tests include streams produced by CPython's `zlib` and `gzip` modules at multiple compression levels. The reverse direction decodes this crate's output with Python's standard library.
