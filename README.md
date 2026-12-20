@@ -1,5 +1,9 @@
 # zwrap
 
+
+<p align="center">
+  <img src="docs/architecture.svg" alt="DEFLATE wrapper pipeline" width="100%">
+</p>
 A dependency-free Rust implementation of DEFLATE, zlib, and gzip.
 
 The crate implements raw DEFLATE (RFC 1951), zlib framing (RFC 1950), and gzip framing (RFC 1952) without a C compression library or crates.io runtime dependency.
