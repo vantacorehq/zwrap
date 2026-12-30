@@ -1,5 +1,5 @@
 use std::time::{Duration, Instant};
-use zwrap::{gzip_compress, degzip_compress, zlib_compress, dezlib_compress};
+use zwrap::{gzip_compress, gzip_decompress_max, zlib_compress, zlib_decompress_max};
 
 const ROUNDS: usize = 21;
 const BYTES: usize = 1 << 20;
@@ -15,14 +15,14 @@ fn measure(name: &str, input: &[u8], compress: bool) {
     for _ in 0..ROUNDS {
         let started = Instant::now();
         let encoded = if compress {
-            gzip_compress(input).expect("gzip compression")
+            gzip_compress(input)
         } else {
-            zlib_compress(input).expect("zlib compression")
+            zlib_compress(input)
         };
         let decoded = if compress {
-            degzip_compress(&encoded, BYTES).expect("gzip decompression")
+            gzip_decompress_max(&encoded, BYTES).expect("gzip decompression")
         } else {
-            dezlib_compress(&encoded, BYTES).expect("zlib decompression")
+            zlib_decompress_max(&encoded, BYTES).expect("zlib decompression")
         };
         samples.push(started.elapsed());
         assert_eq!(decoded, input);
