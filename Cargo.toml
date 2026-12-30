@@ -11,3 +11,7 @@ publish = false
 [[bin]]
 name = "zwrap"
 path = "src/bin/zwrap.rs"
+
+[[bench]]
+name = "codec"
+harness = false
