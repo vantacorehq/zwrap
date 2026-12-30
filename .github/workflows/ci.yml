@@ -32,6 +32,16 @@ jobs:
         run: cargo test --release --all-targets
       - name: Test documentation examples
         run: cargo test --doc
+      - name: Run compression throughput and latency benchmark
+        if: matrix.os == 'ubuntu-latest'
+        run: cargo bench --bench codec | tee zwrap-benchmark.txt
+      - name: Upload compression benchmark measurements
+        if: matrix.os == 'ubuntu-latest'
+        uses: actions/upload-artifact@v4
+        with:
+          name: zwrap-benchmarks
+          path: zwrap-benchmark.txt
+          retention-days: 30
 
   fuzz-check:
     runs-on: ubuntu-latest
