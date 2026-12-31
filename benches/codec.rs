@@ -46,7 +46,9 @@ fn measure(name: &str, input: &[u8], compress: bool) {
 fn main() {
     let mut repetitive = vec![b'A'; BYTES];
     for (index, byte) in repetitive.iter_mut().enumerate() {
-        if index % 97 == 0 { *byte = b'B'; }
+        if index % 97 == 0 {
+            *byte = b'B';
+        }
     }
     let mut pseudo_random = vec![0u8; BYTES];
     let mut state = 0x9e37_79b9u32;
