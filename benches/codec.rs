@@ -6,7 +6,8 @@ const BYTES: usize = 1 << 20;
 
 fn percentile(samples: &mut [Duration], p: usize) -> Duration {
     samples.sort_unstable();
-    samples[((samples.len() - 1) * p).div_ceil(100)]
+    let rank = (samples.len() - 1).saturating_mul(p);
+    samples[rank.saturating_add(99) / 100]
 }
 
 fn measure(name: &str, input: &[u8], compress: bool) {
@@ -45,7 +46,9 @@ fn measure(name: &str, input: &[u8], compress: bool) {
 fn main() {
     let mut repetitive = vec![b'A'; BYTES];
     for (index, byte) in repetitive.iter_mut().enumerate() {
-        if index % 97 == 0 { *byte = b'B'; }
+        if index % 97 == 0 {
+            *byte = b'B';
+        }
     }
     let mut pseudo_random = vec![0u8; BYTES];
     let mut state = 0x9e37_79b9u32;
@@ -55,7 +58,9 @@ fn main() {
         state ^= state << 5;
         *byte = state as u8;
     }
-    println!("zwrap benchmark: rounds={ROUNDS} input_bytes={BYTES} includes roundtrip verification");
+    println!(
+        "zwrap benchmark: rounds={ROUNDS} input_bytes={BYTES} includes roundtrip verification"
+    );
     measure("gzip-repetitive", &repetitive, true);
     measure("zlib-repetitive", &repetitive, false);
     measure("gzip-pseudorandom", &pseudo_random, true);
