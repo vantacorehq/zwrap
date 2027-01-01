@@ -1,5 +1,6 @@
 # zwrap
 
+[![CI](https://github.com/vantacorehq/zwrap/actions/workflows/ci.yml/badge.svg)](https://github.com/vantacorehq/zwrap/actions/workflows/ci.yml) ![Rust 1.70+](https://img.shields.io/badge/Rust-1.70%2B-DEA584?logo=rust&logoColor=white) ![License: MIT](https://img.shields.io/badge/License-MIT-8A7BDA)
 
 <p align="center">
   <img src="docs/architecture.svg" alt="DEFLATE wrapper pipeline" width="100%">
